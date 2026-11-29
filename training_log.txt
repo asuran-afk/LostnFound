@@ -1,0 +1,159 @@
+========================================================================
+  LostnFound - CLIP Fine-Tuning Training Log
+  ITM-390 Machine Learning Final Project (Option 2)
+========================================================================
+
+------------------------------------------------------------------------
+  1. ENVIRONMENT & HARDWARE
+------------------------------------------------------------------------
+  Python:          3.13.16
+  GPU:             Tesla T4
+  CUDA:            13.0
+  Platform:        Google Colab
+
+  Package Versions:
+    torch                2.14.1+cu130
+    torchvision          0.29.1+cu130
+    transformers         4.57.1
+    numpy                2.4.6
+    pandas               2.2.3
+    Pillow               11.3.0
+    scikit-learn         1.6.1
+    matplotlib           3.10.0
+    tabulate             0.9.0
+    safetensors          0.8.0
+    tokenizers           0.22.2
+
+------------------------------------------------------------------------
+  2. DATASET SUMMARY
+------------------------------------------------------------------------
+  Total samples:       4627
+  Train split:         3581 (77.4%)
+    |-- Fit subset:    3132
+    \-- Validation:    449
+  Test split:          1046 (22.6%)
+
+  Category Distribution (Total):
+    (blank/None)           259
+    Bottle                 883
+    Calculator             859
+    Charger                876
+    Key                    890
+    Umbrella               860
+
+------------------------------------------------------------------------
+  3. TRAINING HYPERPARAMETERS
+------------------------------------------------------------------------
+  Base model:          openai/clip-vit-base-patch32
+  Seed:                42
+  Partial epochs:      6 (max)
+  Full FT epochs:      4 (max)
+  Early stop patience: 2
+  Unfrozen layers:     2 (last N encoder layers)
+  Batch size:          32
+  Eval batch size:     64
+  Partial LR:          1e-5 (AdamW, weight_decay=0.01)
+  Full FT LR:          5e-6 (AdamW, weight_decay=0.01)
+  Loss:                Symmetric cross-entropy (InfoNCE / Multi-positive)
+  Mixed precision:     bfloat16 / float16 with GradScaler
+  Gradient clipping:   max_norm=1.0
+
+------------------------------------------------------------------------
+  4. EPOCH-BY-EPOCH TRAINING HISTORY
+------------------------------------------------------------------------
+
+  Candidate 1: partial_infonce (Standard InfoNCE, partial freeze)
+    Epoch        Loss     Val Score      Status
+  -------  ----------  ------------  ----------
+        1      1.2841        0.9074            
+        2      0.9592        0.9253            
+        3      0.8734        0.9355            
+        4      0.8156        0.9458            
+        5      0.7762        0.9460            
+        6      0.7387        0.9528     <- BEST
+
+  Candidate 2: partial_multi_positive (Multi-positive loss, partial freeze)
+    Epoch        Loss     Val Score      Status
+  -------  ----------  ------------  ----------
+        1      1.8601        0.8864            
+        2      1.5915        0.9177            
+        3      1.5356        0.9256            
+        4      1.4984        0.9403            
+        5      1.4675        0.9361            
+        6      1.4483        0.9410     <- BEST
+
+  Candidate 3: full_fine_tune (Full fine-tune, initialized from partial_infonce)
+    Epoch        Loss     Val Score      Status
+  -------  ----------  ------------  ----------
+        1      0.7527        0.9538            
+        2      0.7138        0.9633     <- BEST
+        3      0.6739        0.9589            
+        4      0.6438        0.9610            
+
+------------------------------------------------------------------------
+  5. VALIDATION MODEL SELECTION
+------------------------------------------------------------------------
+
+  Selection score = mean(first-sent Recall@10, full-caption Recall@10,
+                         category-prompt P@10, image-category mAP@10)
+
+                         Model     Score    Best Epoch
+  ----------------------------  --------  ------------
+                     zero_shot     0.769             0
+               partial_infonce     0.953             6
+        partial_multi_positive     0.941             6
+                full_fine_tune     0.963             2 <- SELECTED
+
+  Selected model: full_fine_tune
+  Full FT initialized from: partial_infonce
+
+------------------------------------------------------------------------
+  6. HELD-OUT TEST SET EVALUATION
+------------------------------------------------------------------------
+
+  6a. Overall Test Results (category='All'):
+
+  Model: zero_shot
+    Category prompt                 Recall@1=0.0059  Recall@5=0.0296  Recall@10=0.0591  P@10=1.0000
+    Caption first sentence          Recall@1=0.2686  Recall@5=0.4818  Recall@10=0.5746  P@10=0.9605
+    Full caption                    Recall@1=0.2868  Recall@5=0.5124  Recall@10=0.6033  P@10=0.9634
+    Image category                  P@1=0.9704  mAP@5=0.9348  mAP@10=0.9102
+    Augmented image                 Recall@5=0.9990
+
+  Model: full_fine_tune
+    Category prompt                 Recall@1=0.0059  Recall@5=0.0296  Recall@10=0.0591  P@10=1.0000
+    Caption first sentence          Recall@1=0.4532  Recall@5=0.7553  Recall@10=0.8671  P@10=0.9032
+    Full caption                    Recall@1=0.4895  Recall@5=0.7878  Recall@10=0.8929  P@10=0.9135
+    Image category                  P@1=0.9787  mAP@5=0.9627  mAP@10=0.9483
+    Augmented image                 Recall@5=0.9971
+
+  Key Improvements (full_fine_tune vs. zero_shot):
+    Full-Caption Recall@10:  0.6033 -> 0.8929  (+29.0 pp)
+    Image Category mAP@10:  0.9102 -> 0.9483  (+3.8 pp)
+
+  6b. Per-Category Test Results (full_fine_tune / Full caption):
+
+        Category   Queries    Recall@1    Recall@5   Recall@10      P@10
+    ------------  --------  ----------  ----------  ----------  --------
+             All      1046      0.4895      0.7878      0.8929      0.9135
+         (blank)       200      0.7450      0.9450      0.9900          --
+          Bottle       175      0.5657      0.8514      0.9029      0.9274
+      Calculator       147      0.2517      0.6190      0.8027      0.9728
+         Charger       176      0.4261      0.7102      0.8523      0.8233
+             Key       177      0.3164      0.6610      0.8249      0.9599
+        Umbrella       171      0.5614      0.8947      0.9591      0.8930
+
+  6c. Per-Category Test Results (full_fine_tune / Image category):
+
+        Category   Queries       P@1     mAP@5    mAP@10
+    ------------  --------  --------  --------  --------
+             All       846    0.9787    0.9627    0.9483
+          Bottle       175    0.9886    0.9807    0.9648
+      Calculator       147    0.9932    0.9932    0.9932
+         Charger       176    0.9773    0.9591    0.9454
+             Key       177    0.9944    0.9890    0.9817
+        Umbrella       171    0.9415    0.8943    0.8611
+
+------------------------------------------------------------------------
+  END OF TRAINING LOG
+------------------------------------------------------------------------
