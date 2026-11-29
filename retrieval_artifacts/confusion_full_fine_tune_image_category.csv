@@ -1,0 +1,6 @@
+query category,(blank),Bottle,Calculator,Charger,Key,Umbrella
+Bottle,1,173,0,0,0,1
+Calculator,1,0,146,0,0,0
+Charger,0,1,0,172,3,0
+Key,0,0,0,0,176,1
+Umbrella,2,4,0,2,2,161

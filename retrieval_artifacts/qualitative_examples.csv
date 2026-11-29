@@ -1,0 +1,11 @@
+mode,query_crop_id,query_text,success,rank_1,rank_2,rank_3,rank_4,rank_5
+Caption first sentence,test_753,The image shows a person holding a calculator in their hand on top of a piece of paper.,False,test_468,test_979,test_375,test_588,test_650
+Caption first sentence,test_141,The image shows a 12-digit desktop calculator on a white background.,False,test_904,test_260,test_350,test_180,test_615
+Caption first sentence,test_566,The image shows a white stainless steel travel mug sitting on top of a wooden table.,True,test_566,test_288,test_523,test_736,test_159
+Full caption,test_385,"The image shows a pink bottle of body lotion sitting on top of a table. The bottle is cylindrical in shape and has a white lid with a pink bow on the top. The label on the bottle reads ""Body Lotion"" in a cursive font. The background of the image is a light pink color.",False,test_130,test_134,test_1034,test_694,test_201
+Full caption,test_104,"The image shows a person holding up a cell phone with a book on the screen. The person's hand is visible, and the background is slightly blurred.",True,test_104,test_951,test_344,test_825,test_1024
+Image category,test_160,,False,test_13,test_822,test_113,test_848,test_403
+Image category,test_115,,False,test_316,test_451,test_304,test_333,test_763
+Image category,test_100,,True,test_149,test_865,test_315,test_693,test_195
+Augmented image,test_435,,False,test_249,test_641,test_798,test_569,test_521
+Augmented image,test_711,,True,test_711,test_1,test_743,test_197,test_625
